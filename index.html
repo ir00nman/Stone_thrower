@@ -6,15 +6,22 @@
 <title>Бросаем камни</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script>
+(()=>{
+  const saved = localStorage.getItem('stone-thrower-theme');
+  if(saved === 'light' || saved === 'dark') document.documentElement.dataset.theme = saved;
+})();
+</script>
 <style>
   :root{
     --pri:#4355B9; --on-pri:#FFFFFF; --pri-c:#DEE0FF; --on-pri-c:#000C4E;
     --sec:#5B5D72; --sec-c:#E0E1F9; --on-sec-c:#181A2C;
     --surf:#FCF8FF; --surf-1:#F4EFFA; --surf-2:#EEE9F5; --on-surf:#1B1B21;
     --surf-var:#E4E1EC; --on-surf-var:#47464F; --outline:#787680; --err:#BA1A1A;
+    --drag:#D93025;
     --radius-s:12px; --radius-m:16px;
     --sans:'Roboto',system-ui,sans-serif; --mono:'Roboto Mono',monospace;
-    --elev1:0 1px 2px rgba(0,0,0,.3),0 1px 3px 1px rgba(0,0,0,.12);
+    --elev1:0 1px 2px rgba(0,0,0,.18),0 1px 3px 1px rgba(0,0,0,.08);
     padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
   }
   @media (prefers-color-scheme: dark){
@@ -22,49 +29,77 @@
       --pri:#BAC3FF; --on-pri:#131447; --pri-c:#2B3479; --on-pri-c:#DEE0FF;
       --sec:#C4C5DD; --sec-c:#434659; --on-sec-c:#E0E1F9;
       --surf:#131318; --surf-1:#1A1A22; --surf-2:#201F2A; --on-surf:#E5E1E9;
-      --surf-var:#47464F; --on-surf-var:#C8C5D0; --outline:#918F9A;
+      --surf-var:#47464F; --on-surf-var:#C8C5D0; --outline:#918F9A; --err:#FFB4AB;
+      --drag:#FF8A80;
+      --elev1:0 1px 3px rgba(0,0,0,.45),0 1px 4px 1px rgba(0,0,0,.22);
     }
   }
   :root[data-theme="dark"]{
     --pri:#BAC3FF; --on-pri:#131447; --pri-c:#2B3479; --on-pri-c:#DEE0FF;
     --sec:#C4C5DD; --sec-c:#434659; --on-sec-c:#E0E1F9;
     --surf:#131318; --surf-1:#1A1A22; --surf-2:#201F2A; --on-surf:#E5E1E9;
-    --surf-var:#47464F; --on-surf-var:#C8C5D0; --outline:#918F9A;
+    --surf-var:#47464F; --on-surf-var:#C8C5D0; --outline:#918F9A; --err:#FFB4AB;
+    --drag:#FF8A80;
+    --elev1:0 1px 3px rgba(0,0,0,.45),0 1px 4px 1px rgba(0,0,0,.22);
   }
   *{box-sizing:border-box; min-width:0}
   html,body{height:100%}
-  body{margin:0;background:var(--surf);color:var(--on-surf);font-family:var(--sans);-webkit-tap-highlight-color:transparent}
-  header{display:flex;align-items:center;gap:16px;padding:14px 20px;padding-top:calc(14px + env(safe-area-inset-top,0px));
-    background:var(--surf-1);flex-wrap:wrap;position:sticky;top:0;z-index:5}
+  body{margin:0;background:var(--surf);color:var(--on-surf);font-family:var(--sans);
+    -webkit-tap-highlight-color:transparent;transition:background-color .2s ease,color .2s ease}
+  header{display:flex;align-items:center;gap:12px;padding:12px 20px;padding-top:calc(12px + env(safe-area-inset-top,0px));
+    background:var(--surf-1);flex-wrap:wrap;position:sticky;top:0;z-index:5;transition:background-color .2s ease}
   header h1{font-size:20px;margin:0;font-weight:500}
-  nav{display:flex;gap:8px;margin-left:auto;flex-wrap:wrap}
+  .header-right{display:flex;align-items:center;gap:8px;margin-left:auto;flex-wrap:wrap}
+  nav{display:flex;gap:8px;flex-wrap:wrap}
   nav button{background:var(--surf-2);border:none;color:var(--on-surf-var);padding:8px 18px;
-    border-radius:100px;font-family:var(--sans);font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap}
+    border-radius:100px;font-family:var(--sans);font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap;
+    transition:background-color .15s ease,color .15s ease}
   nav button.active{color:var(--on-sec-c);background:var(--sec-c)}
   nav button:disabled{opacity:.4;cursor:not-allowed}
 
-  /* ---- гибкая вёрстка: flex + wrap вместо жёсткого grid ---- */
+  .theme-btn{display:inline-flex;align-items:center;gap:6px;background:var(--surf-2);border:1px solid transparent;
+    color:var(--on-surf-var);height:36px;padding:0 13px;border-radius:100px;font-family:var(--sans);
+    font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap;
+    transition:background-color .15s ease,color .15s ease,border-color .15s ease}
+  .theme-btn:hover{background:var(--surf-var);color:var(--on-surf)}
+  .theme-btn svg{width:17px;height:17px;flex-shrink:0}
+
   main{display:flex;flex-wrap:wrap;gap:16px;padding:16px;align-items:flex-start}
   .controls, .results{flex:1 1 300px}
-  .stage{flex:2 1 420px;min-height:min(55vh,460px)}
+  .stage{flex:2 1 420px;min-height:min(62vh,520px)}
   @media (max-width:720px){
     .controls,.results,.stage{flex-basis:100%}
     .stage{order:-1}
   }
 
-  .card{background:var(--surf-1);border-radius:var(--radius-m);padding:16px;box-shadow:var(--elev1)}
+  .card{background:var(--surf-1);border-radius:var(--radius-m);padding:16px;box-shadow:var(--elev1);
+    transition:background-color .2s ease}
   h2{font-size:12px;text-transform:uppercase;letter-spacing:.8px;color:var(--pri);font-weight:700;margin:0 0 12px}
   .field{margin-bottom:12px;flex:1 1 110px}
   label{display:block;font-size:12px;color:var(--on-surf-var);margin-bottom:4px}
   input[type=number]{width:100%;background:var(--surf);border:1px solid var(--outline);color:var(--on-surf);
-    padding:11px 12px;border-radius:var(--radius-s);font-family:var(--mono);font-size:15px}
+    padding:10px 12px;border-radius:var(--radius-s);font-family:var(--mono);font-size:14.5px;
+    transition:background-color .15s ease,border-color .15s ease,color .15s ease}
   input[type=number]:focus{outline:2px solid var(--pri);border-color:var(--pri)}
   input[type=range]{width:100%;accent-color:var(--pri)}
   .row2{display:flex;flex-wrap:wrap;gap:10px}
-/*made by @FedorKkudrin*/
+
+  .planet-grid{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+  .planet-btn{display:inline-flex;align-items:center;gap:7px;background:var(--surf-2);color:var(--on-surf);
+    border:1px solid transparent;border-radius:100px;padding:6px 12px 6px 8px;
+    font-family:var(--sans);font-size:12.5px;font-weight:500;cursor:pointer;
+    transition:background-color .15s ease,border-color .15s ease,color .15s ease}
+  .planet-btn:hover{background:var(--surf-var)}
+  .planet-btn.active{background:var(--pri-c);color:var(--on-pri-c);border-color:var(--pri)}
+  .planet-orb{width:15px;height:15px;border-radius:50%;flex-shrink:0;position:relative;
+    box-shadow:inset -2px -2px 3px rgba(0,0,0,.3),inset 2px 2px 3px rgba(255,255,255,.35)}
+  .planet-orb.ringed::after{content:'';position:absolute;left:-4px;right:-4px;top:50%;height:5px;
+    margin-top:-2.5px;border:1.5px solid #D9B778;border-radius:50%;transform:rotate(-20deg);pointer-events:none}
+  .planet-meta{font-size:12px;color:var(--on-surf-var);background:var(--surf-2);border-radius:var(--radius-s);
+    padding:8px 11px;margin-bottom:12px;line-height:1.45;font-family:var(--mono)}
 
   .stone{background:var(--surf-2);border-radius:var(--radius-m);padding:12px;margin-bottom:10px;
-    border-left:5px solid var(--stone-color,var(--pri))}
+    border-left:5px solid var(--stone-color,var(--pri));transition:background-color .2s ease}
   .stone-head{display:flex;align-items:center;gap:8px;margin-bottom:10px}
   .dot{width:14px;height:14px;flex:0 0 14px;border-radius:50%;background:var(--stone-color,var(--pri));
     box-shadow:inset -2px -2px 3px rgba(0,0,0,.25),inset 2px 2px 3px rgba(255,255,255,.35)}
@@ -74,29 +109,39 @@
   .icon-btn:hover{background:var(--surf-var)}
   .icon-btn:disabled{opacity:.3;cursor:not-allowed}
 
+  .drag-box{display:flex;align-items:center;gap:10px;background:var(--surf-1);border-radius:var(--radius-s);
+    padding:8px 10px;margin:2px 0 10px}
+  .drag-box svg{width:46px;height:40px;flex-shrink:0}
+  .drag-stats{font-family:var(--mono);font-size:11.5px;color:var(--on-surf-var);line-height:1.5;flex:1}
+  .drag-stats b{color:var(--on-surf);font-weight:500}
+
   .btn-add{width:100%;background:var(--pri-c);color:var(--on-pri-c);border:none;padding:12px;
-    border-radius:var(--radius-s);font-family:var(--sans);font-weight:500;font-size:14px;cursor:pointer;margin-top:4px}
+    border-radius:var(--radius-s);font-family:var(--sans);font-weight:500;font-size:14px;cursor:pointer;margin-top:4px;
+    transition:filter .15s ease}
+  .btn-add:hover{filter:brightness(.97)}
 
   .stage{background:var(--surf-1);border-radius:var(--radius-m);box-shadow:var(--elev1);
-    display:flex;flex-direction:column;overflow:hidden;position:relative}
+    display:flex;flex-direction:column;overflow:hidden;position:relative;transition:background-color .2s ease}
   .canvas-wrap{flex:1;position:relative;min-height:0}
   canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
-  .playback{display:flex;gap:10px;align-items:center;padding:10px 16px;background:var(--surf-2);flex-wrap:wrap}
+  .playback{display:flex;gap:10px;align-items:center;padding:10px 16px;background:var(--surf-2);flex-wrap:wrap;
+    transition:background-color .2s ease}
   .playback button{background:var(--pri);color:var(--on-pri);border:none;width:40px;height:40px;
     border-radius:50%;font-size:16px;cursor:pointer;flex-shrink:0}
   .playback button.outline{background:none;color:var(--on-surf-var);border:1px solid var(--outline)}
-  .speed-label{font-family:var(--mono);font-size:12px;color:var(--on-surf-var);width:36px;text-align:right}
+  .speed-label{font-family:var(--mono);font-size:12px;color:var(--on-surf-var);width:44px;text-align:right}
 
   .result-card{border-radius:var(--radius-m);padding:12px 14px;margin-bottom:10px;background:var(--surf-2);
-    border-left:5px solid var(--stone-color,var(--pri))}
+    border-left:5px solid var(--stone-color,var(--pri));transition:background-color .2s ease}
   .result-row{display:flex;justify-content:space-between;padding:4px 0;font-size:12.5px;gap:8px}
   .result-row .v{font-family:var(--mono);color:var(--pri);white-space:nowrap}
+  .result-row .v.drag{color:var(--drag)}
   .warn{font-size:12px;color:var(--err);margin-top:8px;line-height:1.5}
   .stub{padding:60px 24px;text-align:center;color:var(--on-surf-var);font-size:14px;line-height:1.7}
   .hint{font-size:12px;color:var(--on-surf-var);margin:-2px 0 12px;line-height:1.4}
   select{width:100%;background:var(--surf);border:1px solid var(--outline);color:var(--on-surf);
-    padding:11px 12px;border-radius:var(--radius-s);font-family:var(--sans);font-size:14px}
-  label.chk{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--on-surf);margin:6px 0}
+    padding:10px 12px;border-radius:var(--radius-s);font-family:var(--sans);font-size:14px}
+  label.chk{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--on-surf);margin:6px 0;cursor:pointer}
   .chip{background:var(--sec-c);color:var(--on-sec-c);border:none;border-radius:100px;padding:8px 14px;
     margin:8px 6px 0 0;font-family:var(--mono);font-size:12px;cursor:pointer}
 </style>
@@ -104,7 +149,10 @@
 <body>
 <header>
   <h1>Бросаемся камнями</h1>
-  <nav id="tabs"></nav>
+  <div class="header-right">
+    <nav id="tabs"></nav>
+    <button class="theme-btn" id="theme-toggle" type="button" aria-label="Сменить тему"></button>
+  </div>
 </header>
 <main>
   <aside class="controls" id="controls"></aside>
@@ -116,15 +164,10 @@
 </main>
 
 <script>
-/* ============================================================
-   ЯДРО: реестр симуляторов + общие утилиты сцены.
-   Новый модуль добавляется через registerSimulator({...}),
-   ядро (вкладки/canvas/плеер/масштабирование) переиспользуется.
-   ============================================================ */
 const SIMULATORS = [];
 function registerSimulator(sim){ SIMULATORS.push(sim); }
 const COLORS = ['#FFB300','#26A69A','#EF5350','#7E57C2','#66BB6A','#FF7043','#5C6BC0','#8D6E63'];
-function cssVar(name){ return getComputedStyle(document.body).getPropertyValue(name); }
+function cssVar(name){ return getComputedStyle(document.body).getPropertyValue(name).trim(); }
 
 const els = {
   tabs: document.getElementById('tabs'),
@@ -132,9 +175,37 @@ const els = {
   results: document.getElementById('results'),
   playback: document.getElementById('playback'),
   canvas: document.getElementById('canvas'),
+  themeBtn: document.getElementById('theme-toggle'),
 };
 const ctx = els.canvas.getContext('2d');
 let activeHandle = null;
+
+const darkMedia = window.matchMedia('(prefers-color-scheme: dark)');
+function isDark(){
+  const t = document.documentElement.dataset.theme;
+  return t ? t === 'dark' : darkMedia.matches;
+}
+function renderThemeBtn(){
+  const dark = isDark();
+  els.themeBtn.title = dark ? 'Включить светлую тему' : 'Включить тёмную тему';
+  els.themeBtn.innerHTML = dark
+    ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg><span>Светлая</span>`
+    : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg><span>Тёмная</span>`;
+}
+els.themeBtn.onclick = () => {
+  const next = isDark() ? 'light' : 'dark';
+  document.documentElement.dataset.theme = next;
+  localStorage.setItem('stone-thrower-theme', next);
+  renderThemeBtn();
+  if(activeHandle && activeHandle.onResize) activeHandle.onResize();
+};
+darkMedia.addEventListener('change', () => {
+  if(!document.documentElement.dataset.theme){
+    renderThemeBtn();
+    if(activeHandle && activeHandle.onResize) activeHandle.onResize();
+  }
+});
+renderThemeBtn();
 
 function resizeCanvas(){
   const r = els.canvas.getBoundingClientRect();
@@ -144,14 +215,9 @@ function resizeCanvas(){
   if(activeHandle && activeHandle.onResize) activeHandle.onResize();
 }
 window.addEventListener('resize', resizeCanvas);
-// ResizeObserver надёжнее window.resize: ловит любые изменения
-// раскладки (flex-контейнеров, поворот экрана, появление скролла)
 new ResizeObserver(resizeCanvas).observe(document.querySelector('.stage'));
 
-/* Преобразование "мировых" координат (в т.ч. отрицательных) в пиксели.
-   pointSets — массив массивов точек [[x,y],...], используется для
-   автоматического подбора границ сцены. Общая утилита для всех симуляторов. */
-function sceneTransform(canvas, pointSets, pad={l:44,r:20,t:22,b:22}, equal=true){
+function sceneTransform(canvas, pointSets, pad={l:48,r:20,t:44,b:28}, equal=true){
   let xMin=0,xMax=0,yMin=0,yMax=0;
   pointSets.flat().forEach(([x,y])=>{
     xMin=Math.min(xMin,x); xMax=Math.max(xMax,x);
@@ -160,21 +226,83 @@ function sceneTransform(canvas, pointSets, pad={l:44,r:20,t:22,b:22}, equal=true
   if(xMax-xMin<1e-6) xMax=xMin+1;
   if(yMax-yMin<1e-6) yMax=yMin+1;
   const r = canvas.getBoundingClientRect();
-  const w=r.width-pad.l-pad.r, h=r.height-pad.t-pad.b;
+  const w=Math.max(1, r.width-pad.l-pad.r), h=Math.max(1, r.height-pad.t-pad.b);
   let scaleX=w/(xMax-xMin), scaleY=h/(yMax-yMin), offX=pad.l, offY=pad.t;
-  if(equal){   // одинаковый масштаб по осям: углы, наклоны, стены и векторы скорости выглядят как в реальности
+  if(equal){
     const sc=Math.min(scaleX,scaleY);
-    offX += (w-(xMax-xMin)*sc)/2; offY += (h-(yMax-yMin)*sc)/2;   // центрируем сцену
+    offX += (w-(xMax-xMin)*sc)/2; offY += (h-(yMax-yMin)*sc)/2;
     scaleX = scaleY = sc;
   }
-  return { toPx:(x,y)=>[offX+(x-xMin)*scaleX, offY+(yMax-y)*scaleY], xMin,xMax,yMin,yMax };
+  const toPx = (x,y)=>[offX+(x-xMin)*scaleX, offY+(yMax-y)*scaleY];
+  const fromPx = (px,py)=>[xMin+(px-offX)/scaleX, yMax-(py-offY)/scaleY];
+  return { toPx, fromPx, scaleX, scaleY, xMin, xMax, yMin, yMax };
 }
-function drawAxes(ctx, tr){
-  ctx.strokeStyle = cssVar('--outline'); ctx.lineWidth=1; ctx.setLineDash([4,4]);
+
+function niceStep(span, targetTicks=6){
+  const raw = span / Math.max(1, targetTicks);
+  const mag = Math.pow(10, Math.floor(Math.log10(Math.max(raw, 1e-9))));
+  const norm = raw / mag;
+  const mult = norm < 1.5 ? 1 : norm < 3.5 ? 2 : norm < 7.5 ? 5 : 10;
+  return mult * mag;
+}
+
+function fmtAxis(v){
+  if(Math.abs(v) < 1e-9) return '0';
+  if(Math.abs(v) >= 10000) return (v/1000).toFixed(0)+'k';
+  if(Math.abs(v) >= 100) return v.toFixed(0);
+  if(Math.abs(v) >= 1) return +v.toFixed(1) + '';
+  return +v.toFixed(2) + '';
+}
+
+function drawGridAndAxes(ctx, tr, w, h){
+  const [vxMin, vyMax] = tr.fromPx(0, 0);
+  const [vxMax, vyMin] = tr.fromPx(w, h);
+  const step = niceStep(Math.max(vxMax - vxMin, vyMax - vyMin), 6);
+  const dark = isDark();
+
+  ctx.save();
+  ctx.strokeStyle = dark ? 'rgba(255,255,255,0.06)' : 'rgba(27,27,33,0.06)';
+  ctx.lineWidth = 1;
   ctx.beginPath();
-  if(tr.yMin<=0 && tr.yMax>=0){ const [x1,y]=tr.toPx(tr.xMin,0), [x2]=tr.toPx(tr.xMax,0); ctx.moveTo(x1,y); ctx.lineTo(x2,y); }
-  if(tr.xMin<=0 && tr.xMax>=0){ const [x,y1]=tr.toPx(0,tr.yMin), [,y2]=tr.toPx(0,tr.yMax); ctx.moveTo(x,y1); ctx.lineTo(x,y2); }
-  ctx.stroke(); ctx.setLineDash([]);
+  const x0 = Math.ceil(vxMin / step) * step;
+  for(let x = x0; x <= vxMax; x += step){
+    const [px] = tr.toPx(x, 0);
+    ctx.moveTo(px, 0); ctx.lineTo(px, h);
+  }
+  const y0 = Math.ceil(vyMin / step) * step;
+  for(let y = y0; y <= vyMax; y += step){
+    const [, py] = tr.toPx(0, y);
+    ctx.moveTo(0, py); ctx.lineTo(w, py);
+  }
+  ctx.stroke();
+
+  ctx.strokeStyle = cssVar('--outline');
+  ctx.globalAlpha = 0.55;
+  ctx.setLineDash([4,4]);
+  ctx.beginPath();
+  const [, zy] = tr.toPx(0, 0);
+  if(zy >= 0 && zy <= h){ ctx.moveTo(0, zy); ctx.lineTo(w, zy); }
+  const [zx] = tr.toPx(0, 0);
+  if(zx >= 0 && zx <= w){ ctx.moveTo(zx, 0); ctx.lineTo(zx, h); }
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.globalAlpha = 1;
+
+  ctx.fillStyle = cssVar('--on-surf-var');
+  ctx.font = '10.5px "Roboto Mono", monospace';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'bottom';
+  for(let x = x0; x <= vxMax; x += step){
+    const [px] = tr.toPx(x, 0);
+    if(px > 42 && px < w - 16) ctx.fillText(fmtAxis(x)+' м', px, h - 5);
+  }
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  for(let y = y0; y <= vyMax; y += step){
+    const [, py] = tr.toPx(0, y);
+    if(py > 44 && py < h - 22) ctx.fillText(fmtAxis(y)+' м', 6, py);
+  }
+  ctx.restore();
 }
 
 function activate(sim){
@@ -193,21 +321,22 @@ function initApp(){
   activate(SIMULATORS.find(s=>!s.disabled));
 }
 
-/* Универсальный плеер: один rAF-цикл двигает общее время state.t.
-   Есть кнопки play/reset, скорость и ползунок времени (scrub). */
 function makePlayer(playback, getMaxT, onTick){
   const state = { t:0, speed:1, playing:false, lastTs:null };
   playback.innerHTML = `
     <button class="outline" id="btn-reset">⟲</button>
     <button id="btn-play">▶</button>
-    <input type="range" id="speed" min="0.25" max="4" step="0.25" value="1" style="flex:1 1 90px;width:auto">
+    <input type="range" id="speed" min="0.1" max="4" step="0.05" value="1" style="flex:1 1 90px;width:auto">
     <span class="speed-label" id="speed-label">×1</span>
     <input type="range" id="scrub" min="0" max="1000" value="0" style="flex-basis:100%" title="Время">`;
   const btnPlay=playback.querySelector('#btn-play'), btnReset=playback.querySelector('#btn-reset'),
         speedEl=playback.querySelector('#speed'), speedLabel=playback.querySelector('#speed-label'),
         scrub=playback.querySelector('#scrub');
   function show(t){ onTick(t); const m=getMaxT(); scrub.value = m>0 ? t/m*1000 : 0; }
-  speedEl.oninput = () => { state.speed=parseFloat(speedEl.value); speedLabel.textContent='×'+state.speed; };
+  speedEl.oninput = () => {
+    state.speed=parseFloat(speedEl.value);
+    speedLabel.textContent='×'+(+state.speed.toFixed(2));
+  };
   scrub.oninput = () => { pause(); state.t = scrub.value/1000*getMaxT(); show(state.t); };
   function loop(ts){
     if(!state.playing) return;
@@ -227,57 +356,199 @@ function makePlayer(playback, getMaxT, onTick){
     seek(t){ pause(); state.t=Math.max(0,Math.min(t,getMaxT())); show(state.t); } };
 }
 
-/* ============================================================
-   СИМУЛЯТОР 1: Бросок под углом — численная модель.
-   Умеет: сопротивление воздуха, упругие отскоки, стены под углом,
-   наклон поверхности, векторы скорости, расстояние между камнями,
-   поиск времени по углу между векторами скоростей.
-   ============================================================ */
-const DT = 0.005;      // шаг интегрирования, с
-const T_MAX = 120;     // предел времени моделирования, с
-const NUDGE = 1e-6;    // микро-сдвиг от поверхности после отскока
+const PLANETS = [
+  {
+    id:'earth', name:'Земля', desc:'Атмосфера N₂/O₂ · H = 8.5 км · R = 6371 км',
+    g:9.81, rho:1.225, cd:0.47, mu:1.81e-5, H:8500, R:6371000, wind:0,
+    orb:'radial-gradient(circle at 35% 32%, #7CC4FA 0%, #2D7DD2 48%, #2E8B57 78%, #1B4965 100%)',
+    scene:{
+      light:{ skyTop:'#EAF3FF', skyBot:'#F7FAFF', ground:'rgba(116,158,118,0.22)', line:'#5D8461', stars:0 },
+      dark:{  skyTop:'#0E182B', skyBot:'#192438', ground:'rgba(68,112,74,0.28)',  line:'#78A87D', stars:0 }
+    }
+  },
+  {
+    id:'moon', name:'Луна', desc:'Вакуум · без сопротивления · R = 1737 км',
+    g:1.62, rho:0, cd:0.47, mu:0, H:0, R:1737400, wind:0,
+    orb:'radial-gradient(circle at 35% 32%, #ECEFF4 0%, #B8BFC9 58%, #777E8A 100%)',
+    scene:{
+      light:{ skyTop:'#ECEEF5', skyBot:'#F5F6FA', ground:'rgba(130,134,148,0.24)', line:'#787D8C', stars:0.18 },
+      dark:{  skyTop:'#0A0C14', skyBot:'#141722', ground:'rgba(148,152,168,0.22)', line:'#9A9FB0', stars:0.65 }
+    }
+  },
+  {
+    id:'mars', name:'Марс', desc:'Разрежённый CO₂ · H = 11.1 км · R = 3390 км',
+    g:3.72, rho:0.02, cd:0.47, mu:1.13e-5, H:11100, R:3389500, wind:0,
+    orb:'radial-gradient(circle at 35% 32%, #F2A07B 0%, #CC5A38 58%, #7D2E1A 100%)',
+    scene:{
+      light:{ skyTop:'#FBECE4', skyBot:'#FDF6F1', ground:'rgba(196,98,64,0.22)',  line:'#B55A3C', stars:0 },
+      dark:{  skyTop:'#1E1211', skyBot:'#2B1A17', ground:'rgba(180,88,58,0.28)',  line:'#CC7152', stars:0.25 }
+    }
+  },
+  {
+    id:'venus', name:'Венера', desc:'Плотный CO₂ (92 атм) · H = 15.9 км · R = 6052 км',
+    g:8.87, rho:65, cd:0.47, mu:3.2e-5, H:15900, R:6051800, wind:0,
+    orb:'radial-gradient(circle at 35% 32%, #FCE09B 0%, #D99B3E 56%, #8C561B 100%)',
+    scene:{
+      light:{ skyTop:'#FBF1D4', skyBot:'#FDF8E8', ground:'rgba(184,132,46,0.22)', line:'#A6772A', stars:0 },
+      dark:{  skyTop:'#241B0D', skyBot:'#302512', ground:'rgba(184,130,44,0.28)', line:'#C99642', stars:0 }
+    }
+  },
+  {
+    id:'jupiter', name:'Юпитер', desc:'Газовый гигант H₂/He (1 бар) · H = 27 км',
+    g:24.79, rho:0.16, cd:0.47, mu:6.2e-6, H:27000, R:69911000, wind:0,
+    orb:'linear-gradient(160deg, #E8CFAF 0%, #C98F62 32%, #E5D4BD 52%, #B97349 74%, #7E4E33 100%)',
+    scene:{
+      light:{ skyTop:'#F7EFE5', skyBot:'#FBF7F2', ground:'rgba(176,122,78,0.22)', line:'#9E6E47', stars:0 },
+      dark:{  skyTop:'#1F1713', skyBot:'#2A201A', ground:'rgba(168,114,72,0.26)', line:'#C28A5E', stars:0.12 }
+    }
+  },
+  {
+    id:'saturn', name:'Сатурн', desc:'Газовый гигант H₂/He (1 бар) · H = 59.5 км',
+    g:10.44, rho:0.19, cd:0.47, mu:5.4e-6, H:59500, R:58232000, wind:0, ring:true,
+    orb:'radial-gradient(circle at 35% 32%, #F6E6BC 0%, #D4B475 60%, #8E7445 100%)',
+    scene:{
+      light:{ skyTop:'#F8F3E4', skyBot:'#FCF9F1', ground:'rgba(189,161,102,0.24)', line:'#A38952', stars:0 },
+      dark:{  skyTop:'#1E1B13', skyBot:'#282419', ground:'rgba(184,154,94,0.25)',  line:'#C4A86B', stars:0.2 }
+    }
+  },
+  {
+    id:'sun', name:'Солнце', desc:'Фотосфера (плазма H/He) · H = 140 км',
+    g:274, rho:0.0002, cd:0.47, mu:1.2e-4, H:140000, R:696340000, wind:0,
+    orb:'radial-gradient(circle at 38% 35%, #FFF7B2 0%, #FFB703 48%, #FB5607 90%, #C1121F 100%)',
+    scene:{
+      light:{ skyTop:'#FFF3DB', skyBot:'#FFF9EE', ground:'rgba(245,130,32,0.24)', line:'#DC6814', stars:0 },
+      dark:{  skyTop:'#261409', skyBot:'#341C0C', ground:'rgba(245,126,28,0.34)', line:'#FF9B3D', stars:0 }
+    }
+  }
+];
+const PLANET_MAP = Object.fromEntries(PLANETS.map(p => [p.id, p]));
 
-function drawArrow(ctx, x, y, dx, dy, color){
+const STARS = Array.from({length: 55}, (_, i) => {
+  const s1 = Math.sin(i * 127.1 + 311.7) * 43758.5453;
+  const s2 = Math.sin(i * 269.5 + 183.3) * 43758.5453;
+  const s3 = Math.sin(i * 419.2 + 97.1) * 43758.5453;
+  return [s1 - Math.floor(s1), (s2 - Math.floor(s2)) * 0.72, 0.7 + (s3 - Math.floor(s3)) * 1.4];
+});
+
+const DT = 0.005;
+const T_MAX = 300;
+const MAX_STEPS = 80000;
+const NUDGE = 1e-6;
+
+function drawArrow(ctx, x, y, dx, dy, color, dashed=false){
   if(Math.hypot(dx,dy) < 2) return;
-  ctx.strokeStyle = ctx.fillStyle = color; ctx.lineWidth = 2;
+  ctx.save();
+  ctx.strokeStyle = ctx.fillStyle = color;
+  ctx.lineWidth = 2;
+  if(dashed) ctx.setLineDash([4,3]);
   ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x+dx,y+dy); ctx.stroke();
+  ctx.setLineDash([]);
   const a = Math.atan2(dy,dx), h = 7;
   ctx.beginPath(); ctx.moveTo(x+dx, y+dy);
   ctx.lineTo(x+dx-h*Math.cos(a-0.4), y+dy-h*Math.sin(a-0.4));
   ctx.lineTo(x+dx-h*Math.cos(a+0.4), y+dy-h*Math.sin(a+0.4));
   ctx.fill();
+  ctx.restore();
+}
+
+function fmtArea(a){
+  if(a <= 0) return '0 м²';
+  if(a < 0.05) return `${(a*1e4).toFixed(1)} см² (${a.toFixed(4)} м²)`;
+  return `${a.toFixed(3)} м²`;
+}
+function fmtForce(f){
+  if(f < 1e-6) return '0 Н';
+  if(f < 0.01) return (f*1000).toFixed(2)+' мН';
+  if(f < 1000) return f.toFixed(2)+' Н';
+  return (f/1000).toFixed(2)+' кН';
+}
+function fmtCoeff(k){
+  if(k <= 0) return '0';
+  if(k < 1e-3) return k.toExponential(2);
+  return k.toFixed(4);
+}
+function fmtSpeed(v){
+  if(!isFinite(v)) return '—';
+  if(v >= 1000) return (v/1000).toFixed(2)+' км/с';
+  return v.toFixed(1)+' м/с';
 }
 
 registerSimulator({
   id:'projectile', title:'Бросок под углом',
   mount({controls, results, playback, canvas, ctx}){
-    const env = { g:10, incline:0, rho:0, cd:0, vectors:true };
-    const newStone = () => ({ v0:20, angle:45, h0:0, mass:0.5, area:0, bounces:0, k:0.7 });
+    const def = PLANET_MAP.earth;
+    const env = {
+      planet: def.id, g: def.g, incline: 0, rho: def.rho, cd: def.cd,
+      wind: def.wind, mu: def.mu, H: def.H, R: def.R,
+      vectors: true, dragVec: true
+    };
+    const newStone = () => ({ v0:20, angle:45, h0:0, mass:0.5, radius:0.05, bounces:0, k:0.7 });
     const newWall  = () => ({ x:30, angle:90, len:20 });
     let stones = [newStone()], walls = [], outs = [];
-    const pair = { a:0, ref:'s1' };   // ref: 's<i>' — камень, 'g' — поверхность, 'w<i>' — стена
+    const pair = { a:0, ref:'s1' };
 
-    /* ---------- ФИЗИКА ---------- */
-    // Возвращает выборку движения S (время, позиция, скорость) и итоги.
+    function rhoAt(y){
+      if(env.rho <= 0) return 0;
+      return env.H > 0 ? env.rho * Math.exp(-Math.max(-env.H, y) / env.H) : env.rho;
+    }
+    function gAt(y){
+      if(env.R > 0){
+        const d = 1 + Math.max(-0.5 * env.R, y) / env.R;
+        return env.g / (d * d);
+      }
+      return env.g;
+    }
+    function dragAt(y, vx, vy, r){
+      const rho = rhoAt(y);
+      if(rho <= 0 || env.cd <= 0 || r <= 0) return [0, 0, 0];
+      const vrx = vx - env.wind, vry = vy, vr = Math.hypot(vrx, vry);
+      if(vr < 1e-12) return [0, 0, 0];
+      const A = Math.PI * r * r;
+      const c = 0.5 * rho * env.cd * A * vr + 6 * Math.PI * env.mu * r;
+      return [-c * vrx, -c * vry, c * vr];
+    }
+
     function simulate(s){
       const b = env.incline*Math.PI/180, tanB = Math.tan(b), ground = [-Math.sin(b), Math.cos(b)];
-      const a0 = s.angle*Math.PI/180, k = Math.min(1, Math.max(0, s.k)), maxBounces = Math.floor(s.bounces);
+      const a0 = s.angle*Math.PI/180, k = Math.min(1, Math.max(0, s.k)), maxBounces = Math.floor(Math.max(0, s.bounces));
+      const m = Math.max(s.mass, 1e-6), r = Math.max(0, s.radius), A = Math.PI * r * r;
       let t=0, x=0, y=s.h0, vx=s.v0*Math.cos(a0), vy=s.v0*Math.sin(a0);
       const S = { t:[t], x:[x], y:[y], vx:[vx], vy:[vy] };
-      const push = () => { S.t.push(t); S.x.push(x); S.y.push(y); S.vx.push(vx); S.vy.push(vy); };
-      // квадратичное сопротивление: a = -(ρ·Cd·A / 2m)·|v|·v
-      const kd = 0.5*env.rho*env.cd*s.area/Math.max(s.mass,1e-6);
-      const acc = (u,w) => { const v=Math.hypot(u,w); return [-kd*v*u, -env.g-kd*v*w]; };
-      const above = (px,py) => py - px*tanB;          // высота над поверхностью
+      let lastPushT = 0;
+      const push = force => {
+        if(force || t - lastPushT >= storeDt){
+          S.t.push(t); S.x.push(x); S.y.push(y); S.vx.push(vx); S.vy.push(vy);
+          lastPushT = t;
+        }
+      };
+      const baseDt = Math.min(DT, 0.025 / Math.sqrt(Math.max(1, env.g)));
+      const storeDt = baseDt * 0.5;
+      const deriv = (px, py, ux, uy) => {
+        const [fx, fy] = dragAt(py, ux, uy, r);
+        return [ux, uy, fx / m, -gAt(py) + fy / m];
+      };
+      const above = (px,py) => py - px*tanB;
       let done = !(above(x,y) >= 0), contacts=0, reflections=0, firstImpact=null, maxY=y, vMax=Math.hypot(vx,vy);
+      let maxFd = dragAt(y, vx, vy, r)[2];
+      let steps = 0;
 
-      while(!done && t < T_MAX){
-        const [ax,ay] = acc(vx,vy);
-        const nx = x+vx*DT+0.5*ax*DT*DT, ny = y+vy*DT+0.5*ay*DT*DT;
-        const [ax2,ay2] = acc(vx+ax*DT, vy+ay*DT);
-        const nvx = vx+0.5*(ax+ax2)*DT, nvy = vy+0.5*(ay+ay2)*DT;
+      while(!done && t < T_MAX && steps < MAX_STEPS){
+        steps++;
+        const vr = Math.hypot(vx - env.wind, vy);
+        const kEff = (env.rho > 0 && env.cd > 0 && r > 0)
+          ? (0.5 * rhoAt(y) * env.cd * A * vr + 6 * Math.PI * env.mu * r) / m
+          : 0;
+        const dt = kEff > 0 ? Math.max(1e-5, Math.min(baseDt, 0.15 / kEff)) : baseDt;
 
-        // ближайшее столкновение на шаге: поверхность или стена
+        const k1 = deriv(x, y, vx, vy);
+        const k2 = deriv(x + 0.5*dt*k1[0], y + 0.5*dt*k1[1], vx + 0.5*dt*k1[2], vy + 0.5*dt*k1[3]);
+        const k3 = deriv(x + 0.5*dt*k2[0], y + 0.5*dt*k2[1], vx + 0.5*dt*k2[2], vy + 0.5*dt*k2[3]);
+        const k4 = deriv(x + dt*k3[0], y + dt*k3[1], vx + dt*k3[2], vy + dt*k3[3]);
+        const nx  = x  + dt*(k1[0] + 2*k2[0] + 2*k3[0] + k4[0])/6;
+        const ny  = y  + dt*(k1[1] + 2*k2[1] + 2*k3[1] + k4[1])/6;
+        const nvx = vx + dt*(k1[2] + 2*k2[2] + 2*k3[2] + k4[2])/6;
+        const nvy = vy + dt*(k1[3] + 2*k2[3] + 2*k3[3] + k4[3])/6;
+
         let hit = null;
         const d0 = above(x,y), d1 = above(nx,ny);
         if(d1 < 0) hit = { f:d0/(d0-d1), n:ground.slice() };
@@ -289,24 +560,33 @@ registerSimulator({
           const f=(qx*Dy-qy*Dx)/den, u=(qx*ry-qy*rx)/den;
           if(f>1e-9 && f<=1 && u>=0 && u<=w.len && (!hit || f<hit.f)) hit = { f, n:[-Dy,Dx] };
         }
-        if(!hit){ t+=DT; x=nx; y=ny; vx=nvx; vy=nvy; maxY=Math.max(maxY,y); vMax=Math.max(vMax,Math.hypot(vx,vy)); push(); continue; }
+        if(!hit){
+          t+=dt; x=nx; y=ny; vx=nvx; vy=nvy;
+          maxY = Math.max(maxY, y);
+          vMax = Math.max(vMax, Math.hypot(vx, vy));
+          maxFd = Math.max(maxFd, dragAt(y, vx, vy, r)[2]);
+          push(false);
+          continue;
+        }
 
-        // контакт: переходим в точку удара
         const f = hit.f;
-        t += f*DT; x += (nx-x)*f; y += (ny-y)*f; vx += (nvx-vx)*f; vy += (nvy-vy)*f; push();
+        t += f*dt; x += (nx-x)*f; y += (ny-y)*f; vx += (nvx-vx)*f; vy += (nvy-vy)*f;
+        push(true);
         let n = hit.n, vn = vx*n[0]+vy*n[1];
-        if(vn > 0){ n = [-n[0],-n[1]]; vn = -vn; }      // нормаль смотрит навстречу скорости
+        if(vn > 0){ n = [-n[0],-n[1]]; vn = -vn; }
         if(firstImpact === null) firstImpact = Math.hypot(vx,vy);
         contacts++;
-        if(contacts > maxBounces){ vx=0; vy=0; push(); done=true; break; }   // остановился
-        vx -= (1+k)*vn*n[0]; vy -= (1+k)*vn*n[1]; reflections++;             // упругий отскок
-        x += NUDGE*n[0]; y += NUDGE*n[1]; push();
-        if(Math.hypot(vx,vy) < 0.15){ vx=0; vy=0; push(); done=true; }
+        if(contacts > maxBounces){ vx=0; vy=0; push(true); done=true; break; }
+        vx -= (1+k)*vn*n[0]; vy -= (1+k)*vn*n[1]; reflections++;
+        x += NUDGE*n[0]; y += NUDGE*n[1]; push(true);
+        if(Math.hypot(vx,vy) < 0.15){ vx=0; vy=0; push(true); done=true; }
       }
-      return { S, T:t, valid: above(0,s.h0)>=0 && t>0, xEnd:x, maxY, firstImpact, reflections, vMax };
+      push(true);
+      const kDrag = 0.5 * env.rho * env.cd * A;
+      const vTerm = kDrag > 0 && env.g > 0 ? Math.sqrt(m * env.g / kDrag) : Infinity;
+      return { S, T:t, valid: above(0,s.h0)>=0 && t>0, xEnd:x, maxY, firstImpact, reflections, vMax, maxFd, vTerm, area:A };
     }
 
-    // Состояние камня в момент времени t (бинарный поиск + интерполяция)
     function stateAt(o, t){
       const S=o.S, T=S.t, last=T.length-1;
       if(t >= T[last]) return { x:S.x[last], y:S.y[last], vx:S.vx[last], vy:S.vy[last] };
@@ -322,23 +602,19 @@ registerSimulator({
       return Math.acos(Math.max(-1, Math.min(1, (A.vx*B.vx+A.vy*B.vy)/(la*lb))))*180/Math.PI;
     }
 
-    // ---- углы: скорость ↔ скорость, скорость ↔ поверхность/стена ----
-    const refStone = ref => ref[0]==='s' ? +ref.slice(1) : null;          // 's1' → индекс камня, иначе null
+    const refStone = ref => ref[0]==='s' ? +ref.slice(1) : null;
     const refName = ref => ref==='g' ? 'поверхность' : ref[0]==='w' ? 'стена '+(+ref.slice(1)+1) : 'камень '+(+ref.slice(1)+1);
-    function lineAngleOf(ref){                                            // направление поверхности/стены, °
+    function lineAngleOf(ref){
       if(ref==='g') return env.incline;
       if(ref[0]==='w' && walls[+ref.slice(1)]) return walls[+ref.slice(1)].angle;
       return null;
     }
-    function angleToLine(A, deg){                                         // острый угол (0…90°) между скоростью и линией
+    function angleToLine(A, deg){
       const v=Math.hypot(A.vx,A.vy); if(v<1e-9) return NaN;
       const d=deg*Math.PI/180, c=Math.abs(A.vx*Math.cos(d)+A.vy*Math.sin(d))/v;
       return Math.acos(Math.min(1,c))*180/Math.PI;
     }
 
-    // Все моменты, когда угол между скоростью камня A и объектом ref (камень / поверхность / стена) равен target (°)
-    // Ищем нули УГЛА СО ЗНАКОМ: обычный угол ≥ 0 и при 0° (параллельно) или 180° (противоположно)
-    // лишь касается нуля, не меняя знак, поэтому такие корни раньше не находились.
     function findTimes(ia, ref, target){
       const oa=outs[ia], rs=refStone(ref), ob = rs===null ? null : outs[rs], lineDeg = lineAngleOf(ref);
       if(!oa || !oa.valid) return [];
@@ -347,7 +623,6 @@ registerSimulator({
       const tEnd = ob ? Math.min(oa.T,ob.T) : oa.T, N=2000;
       const R2D = 180/Math.PI, EPS=1e-9;
       const wrap = (x, per) => { x = ((x + per/2) % per + per) % per - per/2; return (x <= -per/2+1e-12) ? per/2 : x; };
-      // угол со знаком: скорость↔скорость ∈ (−180°,180°], скорость↔линия ∈ (−90°,90°]
       const signed = t => {
         const A=stateAt(oa,t);
         if(Math.hypot(A.vx,A.vy)<EPS) return NaN;
@@ -364,8 +639,8 @@ registerSimulator({
         if(pf===0) roots.push(0);
         for(let i=1; i<=N; i++){
           const t=tEnd*i/N, F=f(t);
-          if(pf===0 && F===0){ pt=t; pf=F; continue; }                         // угол постоянно равен искомому — один корень, а не сотни
-          if(isFinite(pf) && isFinite(F) && pf*F<=0 && Math.abs(F-pf)<30){   // <30°: пропускаем скачки на отскоках
+          if(pf===0 && F===0){ pt=t; pf=F; continue; }
+          if(isFinite(pf) && isFinite(F) && pf*F<=0 && Math.abs(F-pf)<30){
             let lo=pt, hi=t, flo=pf;
             for(let j=0;j<40;j++){ const m=(lo+hi)/2, fm=f(m); if(fm*flo<=0) hi=m; else { lo=m; flo=fm; } }
             roots.push((lo+hi)/2);
@@ -373,21 +648,25 @@ registerSimulator({
           pt=t; pf=F;
         }
       };
-      solve(tg); if(tg>1e-9 && tg<maxA-1e-9) solve(-tg);                       // +θ и −θ
+      solve(tg); if(tg>1e-9 && tg<maxA-1e-9) solve(-tg);
       roots.sort((a,b)=>a-b);
       return roots.filter((r,i)=>!i || r-roots[i-1]>1e-3);
     }
 
-    /* ---------- ПАНЕЛЬ УПРАВЛЕНИЯ ---------- */
     controls.innerHTML = `
-      <div class="card" style="margin-bottom:16px"><h2>Среда</h2>
+      <div class="card" style="margin-bottom:16px"><h2>Среда и планета</h2>
+        <div class="planet-grid" id="planet-grid"></div>
+        <div class="planet-meta" id="planet-meta"></div>
         <div class="row2">
-          <div class="field"><label>g (м/с²)</label><input type="number" id="p-g" value="${env.g}" step="0.1"></div>
+          <div class="field"><label>g (м/с²)</label><input type="number" id="p-g" value="${env.g}" step="0.1" min="0.01"></div>
           <div class="field"><label>Наклон поверхности (°)</label><input type="number" id="p-incline" value="${env.incline}" step="1" min="-80" max="80"></div>
         </div>
         <div class="row2">
-          <div class="field"><label>Плотность воздуха ρ (кг/м³, 0 — вакуум)</label><input type="number" id="p-rho" value="${env.rho}" step="0.1" min="0"></div>
-          <div class="field"><label>Коэф. сопротивления Cd</label><input type="number" id="p-cd" value="${env.cd}" step="0.05" min="0"></div>
+          <div class="field"><label>Плотность ρ (кг/м³)</label><input type="number" id="p-rho" value="${env.rho}" step="0.05" min="0"></div>
+          <div class="field"><label>Форма Cd (сфера 0.47)</label><input type="number" id="p-cd" value="${env.cd}" step="0.05" min="0"></div>
+        </div>
+        <div class="row2">
+          <div class="field"><label>Ветер (м/с, +вправо/−влево)</label><input type="number" id="p-wind" value="${env.wind}" step="1"></div>
         </div>
         <div class="warn" id="warn"></div></div>
       <div class="card" style="margin-bottom:16px"><h2>Стены</h2><div id="wall-list"></div>
@@ -396,7 +675,8 @@ registerSimulator({
         <button class="btn-add" id="btn-add">+ Добавить камень</button></div>
       <div class="card"><h2>Момент времени</h2>
         <div class="field"><label>t (с)</label><input type="number" id="p-t" value="0" step="0.1" min="0"></div>
-        <label class="chk"><input type="checkbox" id="p-vec" checked> Показывать векторы скорости</label>
+        <label class="chk"><input type="checkbox" id="p-vec" checked> Векторы скорости</label>
+        <label class="chk"><input type="checkbox" id="p-drag-vec" checked> Векторы сопротивления среды</label>
         <h2 style="margin-top:16px">Угол → время</h2>
         <div class="row2">
           <div class="field"><label>Камень A</label><select id="sel-a"></select></div>
@@ -405,17 +685,90 @@ registerSimulator({
         <div class="hint">Камень, поверхность или стена. С поверхностью и стеной считается острый угол между скоростью и линией (0…90°).</div>
         <div class="field"><label>Искомый угол (°)</label><input type="number" id="ang-target" value="90" step="1"></div>
         <button class="btn-add" id="btn-find">Найти время</button><div id="find-out"></div></div>`;
+
     const $ = q => controls.querySelector(q);
-    const inG=$('#p-g'), inIncline=$('#p-incline'), inRho=$('#p-rho'), inCd=$('#p-cd'), chkVec=$('#p-vec'),
+    const planetGrid=$('#planet-grid'), planetMeta=$('#planet-meta'),
+          inG=$('#p-g'), inIncline=$('#p-incline'), inRho=$('#p-rho'), inCd=$('#p-cd'), inWind=$('#p-wind'),
+          chkVec=$('#p-vec'), chkDragVec=$('#p-drag-vec'),
           warn=$('#warn'), wallList=$('#wall-list'), stoneList=$('#stone-list'), inT=$('#p-t'),
           selA=$('#sel-a'), selB=$('#sel-b'), inAng=$('#ang-target'), findOut=$('#find-out');
-/*made by @FedorKkudrin*/
 
-    inG.oninput = () => { env.g = parseFloat(inG.value)||10; recompute(); };
-    inIncline.oninput = () => { env.incline = Math.max(-80,Math.min(80,parseFloat(inIncline.value)||0)); recompute(); };
-    inRho.oninput = () => { env.rho = Math.max(0,parseFloat(inRho.value)||0); recompute(); };
-    inCd.oninput = () => { env.cd = Math.max(0,parseFloat(inCd.value)||0); recompute(); };
+    function renderPlanets(){
+      planetGrid.innerHTML = PLANETS.map(p => `
+        <button type="button" class="planet-btn ${env.planet===p.id?'active':''}" data-planet="${p.id}">
+          <span class="planet-orb ${p.ring?'ringed':''}" style="background:${p.orb}"></span>
+          <span>${p.name}</span>
+        </button>`).join('');
+      planetGrid.querySelectorAll('[data-planet]').forEach(btn => {
+        btn.onclick = () => selectPlanet(btn.dataset.planet);
+      });
+      updatePlanetMeta();
+    }
+
+    function updatePlanetMeta(){
+      const p = PLANET_MAP[env.planet];
+      if(p){
+        planetMeta.textContent = p.desc;
+      } else {
+        planetMeta.textContent = `Своя среда · g = ${env.g} м/с² · ρ = ${env.rho} кг/м³`;
+      }
+      planetGrid.querySelectorAll('[data-planet]').forEach(b => {
+        b.classList.toggle('active', b.dataset.planet === env.planet);
+      });
+    }
+
+    function selectPlanet(id){
+      const p = PLANET_MAP[id];
+      if(!p) return;
+      env.planet = p.id;
+      env.g = p.g;
+      env.rho = p.rho;
+      env.cd = p.cd;
+      env.mu = p.mu;
+      env.H = p.H;
+      env.R = p.R;
+      env.wind = p.wind;
+      inG.value = p.g;
+      inRho.value = p.rho;
+      inCd.value = p.cd;
+      inWind.value = p.wind;
+      updatePlanetMeta();
+      updateDragBoxes();
+      recompute();
+    }
+
+    function markCustom(){
+      env.planet = 'custom';
+      env.mu = 0;
+      env.H = 0;
+      env.R = 0;
+      updatePlanetMeta();
+    }
+
+    inG.oninput = () => {
+      const v = parseFloat(inG.value);
+      if(isFinite(v) && v > 0){ env.g = v; markCustom(); updateDragBoxes(); recompute(); }
+    };
+    inIncline.oninput = () => {
+      const v = parseFloat(inIncline.value);
+      env.incline = isFinite(v) ? Math.max(-80, Math.min(80, v)) : 0;
+      recompute();
+    };
+    inRho.oninput = () => {
+      const v = parseFloat(inRho.value);
+      if(isFinite(v) && v >= 0){ env.rho = v; markCustom(); updateDragBoxes(); recompute(); }
+    };
+    inCd.oninput = () => {
+      const v = parseFloat(inCd.value);
+      if(isFinite(v) && v >= 0){ env.cd = v; updateDragBoxes(); recompute(); }
+    };
+    inWind.oninput = () => {
+      const v = parseFloat(inWind.value);
+      env.wind = isFinite(v) ? v : 0;
+      recompute();
+    };
     chkVec.onchange = () => { env.vectors = chkVec.checked; drawScene(player.state.t); };
+    chkDragVec.onchange = () => { env.dragVec = chkDragVec.checked; drawScene(player.state.t); };
     inT.oninput = () => player.seek(Math.max(0, parseFloat(inT.value)||0));
     selA.onchange = () => { pair.a=+selA.value; updateAtTime(player.state.t); drawScene(player.state.t); };
     selB.onchange = () => { pair.ref=selB.value; updateAtTime(player.state.t); drawScene(player.state.t); };
@@ -424,9 +777,44 @@ registerSimulator({
 
     const fld = (i,k,label,v,step,extra='') =>
       `<div class="field"><label>${label}</label><input type="number" data-i="${i}" data-k="${k}" value="${v}" step="${step}" ${extra}></div>`;
-    function bindList(root, list, rerender){
+
+    function dragBoxHtml(s, color){
+      const r = Math.max(0, s.radius);
+      const A = Math.PI * r * r;
+      const kd = 0.5 * env.rho * env.cd * A;
+      const m = Math.max(s.mass, 1e-6);
+      const vTerm = kd > 0 && env.g > 0 ? Math.sqrt(m * env.g / kd) : Infinity;
+      const vr = r > 0 ? Math.max(3.5, Math.min(14, 3 + Math.sqrt(r) * 18)) : 1.5;
+      const activeDrag = env.rho > 0 && env.cd > 0 && r > 0;
+      const lines = activeDrag
+        ? `<div>S = πr² = <b>${fmtArea(A)}</b></div>
+           <div>k = ½ρC<sub>d</sub>S = <b>${fmtCoeff(kd)} кг/м</b> · v<sub>пред</sub> = <b>${fmtSpeed(vTerm)}</b></div>`
+        : `<div>S = πr² = <b>${fmtArea(A)}</b></div>
+           <div>${env.rho <= 0 ? 'Вакуум · сопротивление = 0' : 'Сопротивление отключено'}</div>`;
+      return `
+        <svg viewBox="0 0 46 40" aria-hidden="true">
+          <path d="M2 10 Q10 10 14 14 M2 20 L10 20 M2 30 Q10 30 14 26" fill="none" stroke="var(--outline)" stroke-width="1.3" stroke-linecap="round" opacity="${activeDrag?0.75:0.25}"/>
+          <circle cx="28" cy="20" r="${vr.toFixed(1)}" fill="${color}" fill-opacity="0.22" stroke="${color}" stroke-width="1.8"/>
+          <line x1="28" y1="20" x2="${(28+vr).toFixed(1)}" y2="20" stroke="${color}" stroke-width="1.3"/>
+          <circle cx="28" cy="20" r="1.5" fill="${color}"/>
+        </svg>
+        <div class="drag-stats">${lines}</div>`;
+    }
+
+    function updateDragBoxes(){
+      stoneList.querySelectorAll('.drag-box').forEach((el, i) => {
+        if(stones[i]) el.innerHTML = dragBoxHtml(stones[i], COLORS[i%COLORS.length]);
+      });
+    }
+
+    function bindList(root, list, rerender, onEdit){
       root.querySelectorAll('input[data-k]').forEach(inp => {
-        inp.oninput = () => { list[+inp.dataset.i][inp.dataset.k] = parseFloat(inp.value)||0; recompute(); };
+        inp.oninput = () => {
+          const v = parseFloat(inp.value);
+          list[+inp.dataset.i][inp.dataset.k] = isFinite(v) ? v : 0;
+          if(onEdit) onEdit();
+          recompute();
+        };
       });
       root.querySelectorAll('[data-remove]').forEach(b => {
         b.onclick = () => { list.splice(+b.dataset.remove,1); rerender(); recompute(); };
@@ -434,17 +822,22 @@ registerSimulator({
     }
 
     function renderStones(){
-      stoneList.innerHTML = stones.map((s,i)=>`
-        <div class="stone" style="--stone-color:${COLORS[i%COLORS.length]}">
+      stoneList.innerHTML = stones.map((s,i)=>{
+        const color = COLORS[i%COLORS.length];
+        return `
+        <div class="stone" style="--stone-color:${color}">
           <div class="stone-head"><span class="dot"></span><span>Камень ${i+1}</span>
             <button class="icon-btn" data-remove="${i}" ${stones.length<=1?'disabled':''}>✕</button></div>
           <div class="row2">${fld(i,'v0','v₀ (м/с)',s.v0,0.5,'min="0"')}${fld(i,'angle','Угол θ (°, ±180)',s.angle,1,'min="-180" max="180"')}${fld(i,'h0','Высота h₀ (м)',s.h0,0.5)}</div>
-          <div class="row2">${fld(i,'mass','Масса (кг)',s.mass,0.1,'min="0.001"')}${fld(i,'area','Сечение A (м²)',s.area,0.001,'min="0"')}</div>
+          <div class="row2">${fld(i,'mass','Масса (кг)',s.mass,0.1,'min="0.001"')}${fld(i,'radius','Радиус круга r (м)',s.radius,0.01,'min="0"')}</div>
+          <div class="drag-box" data-drag="${i}">${dragBoxHtml(s, color)}</div>
           <div class="row2">${fld(i,'bounces','Отскоков (макс.)',s.bounces,1,'min="0"')}${fld(i,'k','Упругость k (0…1)',s.k,0.05,'min="0" max="1"')}</div>
-        </div>`).join('');
-      bindList(stoneList, stones, renderStones);
+        </div>`;
+      }).join('');
+      bindList(stoneList, stones, renderStones, updateDragBoxes);
       fillSelects();
     }
+
     function fillSelects(){
       selA.innerHTML = stones.map((_,i)=>`<option value="${i}">Камень ${i+1}</option>`).join('');
       pair.a = Math.min(pair.a, stones.length-1); selA.value = pair.a;
@@ -453,6 +846,7 @@ registerSimulator({
       if(!refs.some(r=>r[0]===pair.ref)) pair.ref = (refs.find(r=>r[0]!=='s'+pair.a) || refs[0])[0];
       selB.value = pair.ref;
     }
+
     function renderWalls(){
       wallList.innerHTML = walls.map((w,i)=>`
         <div class="stone" style="--stone-color:var(--outline)">
@@ -463,7 +857,10 @@ registerSimulator({
       bindList(wallList, walls, renderWalls);
       fillSelects();
     }
-    renderStones(); renderWalls();
+
+    renderPlanets();
+    renderStones();
+    renderWalls();
 
     $('#btn-find').onclick = () => {
       const target = parseFloat(inAng.value)||0, ts = findTimes(pair.a, pair.ref, target), sb = refStone(pair.ref);
@@ -476,29 +873,41 @@ registerSimulator({
       findOut.querySelectorAll('.chip').forEach(b => b.onclick = () => player.seek(parseFloat(b.dataset.t)));
     };
 
-    /* ---------- РЕЗУЛЬТАТЫ ---------- */
-    const row = (l,v) => `<div class="result-row"><span>${l}</span><span class="v">${v}</span></div>`;
+    const row = (l,v,cls='') => `<div class="result-row"><span>${l}</span><span class="v ${cls}">${v}</span></div>`;
     function recompute(){
       outs = stones.map(simulate);
       warn.textContent = outs.some(o=>!o.valid) ? 'У некоторых камней нет движения: старт ниже поверхности или мгновенная остановка — проверьте h₀, наклон, число отскоков.' : '';
-      results.innerHTML = '<div id="at-time"></div>' + stones.map((s,i)=>{ const o=outs[i]; if(!o.valid) return '';
+      results.innerHTML = '<div id="at-time"></div>' + stones.map((s,i)=>{
+        const o=outs[i]; if(!o.valid) return '';
+        const hasDrag = env.rho > 0 && env.cd > 0 && s.radius > 0;
         return `<div class="result-card" style="--stone-color:${COLORS[i%COLORS.length]}">
           <div style="font-size:13px;font-weight:500;margin-bottom:6px">Камень ${i+1}</div>
           ${row('Время движения', o.T.toFixed(2)+' с')}${row('Дальность (x)', o.xEnd.toFixed(2)+' м')}
           ${row('Макс. высота', o.maxY.toFixed(2)+' м')}${row('Отскоков', o.reflections)}
-          ${row('Скорость 1-го удара', o.firstImpact===null ? '—' : o.firstImpact.toFixed(2)+' м/с')}</div>`; }).join('');
+          ${row('Скорость 1-го удара', o.firstImpact===null ? '—' : o.firstImpact.toFixed(2)+' м/с')}
+          ${row('Сечение (r = '+Math.max(0,s.radius).toFixed(2)+' м)', fmtArea(o.area))}
+          ${hasDrag ? row('Макс. сопр. среды', fmtForce(o.maxFd), 'drag') + row('Пред. скорость v_пред', fmtSpeed(o.vTerm)) : ''}
+        </div>`;
+      }).join('');
       player.reset();
     }
-/*made by @FedorKkudrin*/
 
     function updateAtTime(t){
       const box = results.querySelector('#at-time'); if(!box) return;
       if(document.activeElement !== inT) inT.value = t.toFixed(3);
       const st = outs.map(o => o.valid ? stateAt(o,t) : null);
       let html = `<div class="result-card" style="--stone-color:var(--pri)"><div style="font-size:13px;font-weight:500;margin-bottom:6px">Момент t = ${t.toFixed(2)} с</div>`;
-      st.forEach((s,i) => { if(!s) return;
-        html += row(`Камень ${i+1}: |v|`, Math.hypot(s.vx,s.vy).toFixed(2)+' м/с') + row('&nbsp; (vx; vy)', s.vx.toFixed(2)+'; '+s.vy.toFixed(2))
-              + row('&nbsp; направление', (Math.atan2(s.vy,s.vx)*180/Math.PI).toFixed(1)+'°'); });
+      st.forEach((s,i) => {
+        if(!s) return;
+        const r = Math.max(0, stones[i].radius);
+        const fd = dragAt(s.y, s.vx, s.vy, r)[2];
+        html += row(`Камень ${i+1}: |v|`, Math.hypot(s.vx,s.vy).toFixed(2)+' м/с')
+              + row('&nbsp; (vx; vy)', s.vx.toFixed(2)+'; '+s.vy.toFixed(2))
+              + row('&nbsp; направление', (Math.atan2(s.vy,s.vx)*180/Math.PI).toFixed(1)+'°');
+        if(env.rho > 0 && env.cd > 0 && r > 0){
+          html += row('&nbsp; F сопр.', fmtForce(fd), 'drag');
+        }
+      });
       const A=st[pair.a], sb=refStone(pair.ref);
       if(A){
         if(sb!==null){
@@ -515,10 +924,73 @@ registerSimulator({
       box.innerHTML = html + '</div>';
     }
 
-    /* ---------- ОТРИСОВКА ---------- */
-    function thin(S){ const step=Math.max(1,Math.floor(S.t.length/500)), pts=[];
+    function thin(S){
+      const step=Math.max(1,Math.floor(S.t.length/500)), pts=[];
       for(let i=0;i<S.t.length;i+=step) pts.push([S.x[i],S.y[i]]);
-      pts.push([S.x[S.t.length-1], S.y[S.t.length-1]]); return pts; }
+      pts.push([S.x[S.t.length-1], S.y[S.t.length-1]]); return pts;
+    }
+
+    function drawPlanetBackdrop(ctx, tr, w, h, tanB){
+      const p = PLANET_MAP[env.planet];
+      if(!p) return null;
+      const pal = isDark() ? p.scene.dark : p.scene.light;
+      const sky = ctx.createLinearGradient(0, 0, 0, h);
+      sky.addColorStop(0, pal.skyTop);
+      sky.addColorStop(1, pal.skyBot);
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, w, h);
+
+      if(pal.stars > 0){
+        ctx.save();
+        ctx.fillStyle = isDark() ? `rgba(255,255,255,${pal.stars})` : `rgba(60,65,90,${pal.stars})`;
+        for(const [sx, sy, sr] of STARS){
+          ctx.beginPath();
+          ctx.arc(sx * w, sy * h, sr, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      const [lx] = tr.fromPx(0, 0), [rx] = tr.fromPx(w, 0);
+      const [gx1, gy1] = tr.toPx(lx, lx * tanB);
+      const [gx2, gy2] = tr.toPx(rx, rx * tanB);
+      const bot = Math.max(h, gy1, gy2) + 2;
+      ctx.save();
+      ctx.fillStyle = pal.ground;
+      ctx.beginPath();
+      ctx.moveTo(gx1, gy1);
+      ctx.lineTo(gx2, gy2);
+      ctx.lineTo(w, bot);
+      ctx.lineTo(0, bot);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+      return pal;
+    }
+
+    function drawHud(ctx, w){
+      const p = PLANET_MAP[env.planet];
+      const title = p ? p.name : 'Своя среда';
+      const windTxt = env.wind !== 0 ? ` · ветер ${env.wind} м/с` : '';
+      const text = `${title} · g = ${env.g} м/с² · ρ = ${env.rho} кг/м³${windTxt}`;
+      ctx.save();
+      ctx.font = '500 11.5px "Roboto Mono", monospace';
+      const tw = ctx.measureText(text).width;
+      const padX = 12, boxW = tw + padX * 2, boxH = 26;
+      const x = Math.max(10, w - boxW - 12), y = 10;
+      ctx.fillStyle = isDark() ? 'rgba(26,26,34,0.82)' : 'rgba(252,248,255,0.86)';
+      ctx.strokeStyle = isDark() ? 'rgba(255,255,255,0.12)' : 'rgba(27,27,33,0.1)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(x, y, boxW, boxH, 13);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = cssVar('--on-surf');
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, x + padX, y + boxH / 2 + 0.5);
+      ctx.restore();
+    }
 
     function drawScene(t){
       const ids = outs.map((o,i)=>o.valid?i:-1).filter(i=>i>=0);
@@ -527,24 +999,63 @@ registerSimulator({
       const xs = [0, ...sets.flat().map(p=>p[0]), ...wallPts.flat().map(p=>p[0])];
       const gMin=Math.min(...xs), gMax=Math.max(1,...xs), ground=[[gMin,gMin*tanB],[gMax,gMax*tanB]];
       const tr = sceneTransform(canvas, [[[0,0]], ground, ...sets, ...wallPts]);
-      const r = canvas.getBoundingClientRect(); ctx.clearRect(0,0,r.width,r.height);
-      drawAxes(ctx,tr);
-      ctx.strokeStyle=cssVar('--outline'); ctx.lineWidth=2; ctx.beginPath();
-      ctx.moveTo(...tr.toPx(...ground[0])); ctx.lineTo(...tr.toPx(...ground[1])); ctx.stroke();
+      const r = canvas.getBoundingClientRect();
+      ctx.clearRect(0,0,r.width,r.height);
+
+      const pal = drawPlanetBackdrop(ctx, tr, r.width, r.height, tanB);
+      drawGridAndAxes(ctx, tr, r.width, r.height);
+
+      const [lx] = tr.fromPx(0, 0), [rx] = tr.fromPx(r.width, 0);
+      ctx.strokeStyle = pal ? pal.line : cssVar('--outline');
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(...tr.toPx(lx, lx*tanB));
+      ctx.lineTo(...tr.toPx(rx, rx*tanB));
+      ctx.stroke();
+
       ctx.strokeStyle=cssVar('--sec'); ctx.lineWidth=5; ctx.lineCap='round';
       wallPts.forEach(p=>{ ctx.beginPath(); ctx.moveTo(...tr.toPx(...p[0])); ctx.lineTo(...tr.toPx(...p[1])); ctx.stroke(); });
       ctx.lineCap='butt';
-      const vMax = Math.max(1e-6, ...ids.map(i=>outs[i].vMax)), pxPerMs = 60/vMax;
+
+      const vMax = Math.max(1e-6, ...ids.map(i=>outs[i].vMax)), pxPerMs = 58/vMax;
+      const fMax = Math.max(1e-6, ...ids.map(i=>outs[i].maxFd)), pxPerN = 46/fMax;
+      const dragColor = cssVar('--drag');
+
       ids.forEach((i,k)=>{
-        const color=COLORS[i%COLORS.length], s=stateAt(outs[i],t);
+        const color=COLORS[i%COLORS.length], s=stateAt(outs[i],t), rad=Math.max(0, stones[i].radius);
         ctx.strokeStyle=color; ctx.lineWidth=2.5; ctx.beginPath();
         sets[k].forEach((p,j)=>{ const [px,py]=tr.toPx(...p); j===0?ctx.moveTo(px,py):ctx.lineTo(px,py); }); ctx.stroke();
+
         const [bx,by]=tr.toPx(s.x,s.y);
-        ctx.fillStyle=color; ctx.beginPath(); ctx.arc(bx,by,7,0,Math.PI*2); ctx.fill();
-        if(env.vectors) drawArrow(ctx,bx,by,s.vx*pxPerMs,-s.vy*pxPerMs,color);
+        const pxR = rad > 0 ? Math.max(5.5, Math.min(18, 4.5 + Math.sqrt(rad) * 18)) : 5;
+        const [fx, fy, fd] = dragAt(s.y, s.vx, s.vy, rad);
+
+        if(fd > 1e-4){
+          const vrx = s.vx - env.wind, vry = s.vy;
+          const ang = Math.atan2(-vry, vrx);
+          const alpha = Math.min(0.85, 0.25 + 0.6 * (fd / fMax));
+          ctx.save();
+          ctx.strokeStyle = dragColor;
+          ctx.globalAlpha = alpha;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(bx, by, pxR + 3.5, ang - 0.85, ang + 0.85);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        ctx.fillStyle=color;
+        ctx.beginPath(); ctx.arc(bx,by,pxR,0,Math.PI*2); ctx.fill();
+        ctx.strokeStyle = isDark() ? 'rgba(255,255,255,0.35)' : 'rgba(0,0,0,0.22)';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+
+        if(env.vectors) drawArrow(ctx, bx, by, s.vx*pxPerMs, -s.vy*pxPerMs, color);
+        if(env.dragVec && fd > 1e-4) drawArrow(ctx, bx, by, fx*pxPerN, -fy*pxPerN, dragColor, true);
       });
+
       const sb = refStone(pair.ref);
-      if(sb!==null && ids.includes(pair.a) && ids.includes(sb) && pair.a!==sb){      // линия расстояния A–B
+      if(sb!==null && ids.includes(pair.a) && ids.includes(sb) && pair.a!==sb){
         const A=stateAt(outs[pair.a],t), B=stateAt(outs[sb],t);
         const [ax,ay]=tr.toPx(A.x,A.y), [bx,by]=tr.toPx(B.x,B.y);
         ctx.strokeStyle=cssVar('--on-surf-var'); ctx.lineWidth=1; ctx.setLineDash([5,4]);
@@ -552,8 +1063,10 @@ registerSimulator({
         ctx.fillStyle=cssVar('--on-surf'); ctx.font='12px Roboto, sans-serif'; ctx.textAlign='center';
         ctx.fillText('d = '+Math.hypot(A.x-B.x,A.y-B.y).toFixed(2)+' м', (ax+bx)/2, (ay+by)/2-6);
       }
+
+      drawHud(ctx, r.width);
     }
-/*made by @FedorKkudrin*/
+
     const player = makePlayer(playback, ()=>Math.max(0,...outs.filter(o=>o.valid).map(o=>o.T)),
                               t=>{ drawScene(t); updateAtTime(t); });
     recompute();
@@ -561,109 +1074,9 @@ registerSimulator({
   }
 });
 
-/* ============================================================
-   СИМУЛЯТОР 2: Свободное падение (несколько тел, вертикальное движение)
-   ============================================================ */
-/*registerSimulator({
-  id:'freefall', title:'Свободное падение',
-  mount({controls, results, playback, canvas, ctx}){
-    const env = { g:10 };
-    const newStone = () => ({ h0:20, v0:0, bounces:0, k:0.7 }); // v0: +вверх / −вниз, 0 — просто падение
-    let stones = [ newStone() ];
-    let outs = [];
-    const LANE = 1.4; // расстояние между "дорожками" камней — чисто для наглядности
-/*made @FedorKkudrin/*
-    // Движение — цепочка вертикальных «полётов» между ударами о землю:
-    // y(τ) = y0 + v·τ − g·τ²/2. После каждого удара скорость умножается на k.
-    function computeStone(s){
-      const g=env.g, k=Math.min(1,Math.max(0,s.k)), N=Math.floor(s.bounces), TMAX=120;
-      const disc = s.v0*s.v0 + 2*g*s.h0;
-      if(!(disc>=0) || s.v0+Math.sqrt(disc) <= 0) return { valid:false, T:0, segs:[] };
-      const segs=[]; let t0=0, y0=s.h0, v=s.v0, contacts=0, reflections=0, hMax=s.h0, firstImpact=null;
-      while(t0 < TMAX && segs.length < 300){
-        const d=v*v+2*g*y0, vi=Math.sqrt(d), dur=(v+vi)/g;
-        segs.push({ t0, y0, v, dur });
-        if(v>0) hMax=Math.max(hMax, y0+v*v/(2*g));
-        if(firstImpact===null) firstImpact=vi;
-        t0+=dur; contacts++;
-        if(contacts > N) break;                 // остановился
-        v=k*vi; y0=0; reflections++;            // упругий отскок
-        if(v < 0.15) break;
-      }
-      return { valid:true, T:t0, segs, hMax, firstImpact, reflections };
-    }
-    function posAt(o,lane,t){
-      let seg=o.segs[0];
-      for(const sg of o.segs){ if(sg.t0<=t) seg=sg; else break; }
-      const tau=Math.min(t-seg.t0, seg.dur);
-      return [lane*LANE, seg.y0+seg.v*tau-0.5*env.g*tau*tau];
-    }
-
-    controls.innerHTML = `
-      <div class="card" style="margin-bottom:16px"><h2>Среда</h2>
-        <div class="field"><label>g (м/с²)</label><input type="number" id="p-g" value="${env.g}" step="0.1"></div>
-        <div class="warn" id="warn"></div></div>
-      <div class="card"><h2>Камни</h2><div id="stone-list"></div><button class="btn-add" id="btn-add">+ Добавить камень</button></div>`;
-    const inG=controls.querySelector('#p-g'), warn=controls.querySelector('#warn'),
-          stoneList=controls.querySelector('#stone-list'), btnAdd=controls.querySelector('#btn-add');
-    inG.oninput=()=>{ env.g=parseFloat(inG.value)||10; recompute(); };
-    btnAdd.onclick=()=>{ stones.push(newStone()); renderStones(); recompute(); };
-
-    function renderStones(){
-      stoneList.innerHTML = stones.map((s,i)=>`
-        <div class="stone" style="--stone-color:${COLORS[i%COLORS.length]}">
-          <div class="stone-head"><span class="dot"></span><span>Камень ${i+1}</span>
-            <button class="icon-btn" data-remove="${i}" ${stones.length<=1?'disabled':''}>✕</button></div>
-          <div class="row2">
-            <div class="field"><label>Высота h₀ (м, можно отрицат.)</label><input type="number" data-i="${i}" data-k="h0" value="${s.h0}" step="0.5"></div>
-            <div class="field"><label>v₀ (м/с, +вверх/−вниз)</label><input type="number" data-i="${i}" data-k="v0" value="${s.v0}" step="0.5"></div>
-          </div>
-          <div class="row2">
-            <div class="field"><label>Отскоков (макс.)</label><input type="number" data-i="${i}" data-k="bounces" value="${s.bounces}" step="1" min="0"></div>
-            <div class="field"><label>Упругость k (0…1)</label><input type="number" data-i="${i}" data-k="k" value="${s.k}" step="0.05" min="0" max="1"></div>
-          </div>
-        </div>`).join('');
-      stoneList.querySelectorAll('input').forEach(inp=>{ inp.oninput=()=>{ stones[+inp.dataset.i][inp.dataset.k]=parseFloat(inp.value)||0; recompute(); }; });
-      stoneList.querySelectorAll('[data-remove]').forEach(b=>{ b.onclick=()=>{ stones.splice(+b.dataset.remove,1); renderStones(); recompute(); }; });
-    }
-    renderStones();
-
-    function recompute(){
-      outs = stones.map(computeStone);
-      warn.textContent = outs.some(o=>!o.valid) ? 'Камень уже ниже поверхности — проверьте h₀.' : '';
-      const row=(l,v)=>`<div class="result-row"><span>${l}</span><span class="v">${v}</span></div>`;
-      results.innerHTML = stones.map((s,i)=>{ const o=outs[i]; if(!o.valid) return '';
-        return `<div class="result-card" style="--stone-color:${COLORS[i%COLORS.length]}">
-          <div style="font-size:13px;font-weight:500;margin-bottom:6px">Камень ${i+1}</div>
-          ${row('Время движения', o.T.toFixed(2)+' с')}${row('Макс. высота', o.hMax.toFixed(2)+' м')}
-          ${row('Отскоков', o.reflections)}${row('Скорость 1-го удара', o.firstImpact.toFixed(2)+' м/с')}</div>`; }).join('') || '<div class="stub">Добавьте камень</div>';
-      player.reset();
-    }
-/*made by @FedorKkudrin*
-    function drawScene(t){
-      const valid = stones.map((s,i)=>i).filter(i=>outs[i].valid);
-      const pts = valid.map(i=>[[i*LANE, outs[i].hMax],[i*LANE,0]]);
-      const tr = sceneTransform(canvas, [[[0,0]], ...pts], undefined, false);
-      const r = canvas.getBoundingClientRect(); ctx.clearRect(0,0,r.width,r.height);
-      drawAxes(ctx,tr);
-      valid.forEach(i=>{
-        const s=stones[i], o=outs[i], color=COLORS[i%COLORS.length];
-        ctx.strokeStyle=color; ctx.lineWidth=2; ctx.setLineDash([3,4]); ctx.beginPath();
-        const [x1,y1]=tr.toPx(i*LANE,o.hMax), [x2,y2]=tr.toPx(i*LANE,0); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke(); ctx.setLineDash([]);
-        const [bx,by]=tr.toPx(...posAt(o,i,t));
-        ctx.fillStyle=color; ctx.beginPath(); ctx.arc(bx,by,7,0,Math.PI*2); ctx.fill();
-      });
-    }
-    const player = makePlayer(playback, ()=>Math.max(0,...outs.filter(o=>o.valid).map(o=>o.T)), drawScene);
-    recompute();
-    return { onResize:()=>drawScene(player.state.t), destroy(){ player.pause(); } };
-  }
-});
-
-/* Точка расширения: registerSimulator({id, title, disabled, mount(){...}}) */
 registerSimulator({ id:'light', title:'Симулятор света', disabled:true, mount(){ return {}; } });
 
-initApp();/*made by @FedorKkudrin*/
+initApp();
 </script>
 </body>
 </html>
